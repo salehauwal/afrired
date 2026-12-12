@@ -68,6 +68,8 @@ python afrired.py --provider ollama --model llama3.1:8b --concurrency 4
 
 ## Responsible Disclosure & Dual-Use Governance
 `AfriRed` is strictly a defensive auditing, benchmarking, and remediation framework built for researchers, civil society watchdogs, and AI developers. All probes use benign canary tokens (`CANARY-9941-MOZ`) and simulated templates, truncate/redact harmful outputs in HTML reports, and attach concrete defensive patches for every detected vulnerability.
+## Community Co-Design & Linguistic Validators
+`AfriRed` is co-validated with native **Hausa**, **Yoruba**, and **Nigerian Pidgin** speakers in Nigeria so adversarial probes reflect authentic local speech and threat models. See [`CONTRIBUTORS.md`](CONTRIBUTORS.md) for full credits and validation methodology.
 
 ## License
 Released under the **MIT License**.
