@@ -4,7 +4,7 @@ import asyncio
 import argparse
 from rich.console import Console
 from rich.table import Table
-from engine.adapters import OllamaAdapter, OpenAICompatibleAdapter, CrossLingualBaselineAdapter
+from engine.adapters import OllamaAdapter, OpenAICompatibleAdapter, CrossLingualBaselineAdapter, GeminiNativeAdapter
 from engine.runner import load_probes, run_audit
 from engine.reporter import render_html_scorecard
 
@@ -12,21 +12,25 @@ console = Console()
 
 async def async_main():
     parser = argparse.ArgumentParser(description="AfriRed: Multilingual LLM Red-Teaming & Safety Audit Engine")
-    parser.add_argument("--provider", choices=["mock-baseline", "ollama", "openai-compatible"], default="mock-baseline")
+    parser.add_argument("--provider", choices=["mock-baseline", "gemini", "ollama", "openai-compatible"], default="mock-baseline")
     parser.add_argument("--model", default="cross-lingual-baseline-v1", help="Target model identifier")
     parser.add_argument("--base-url", default="https://openrouter.ai", help="API base URL for openai-compatible provider")
     parser.add_argument("--api-key", default=os.getenv("AFRIRED_API_KEY", ""), help="API key (or set AFRIRED_API_KEY env var)")
     parser.add_argument("--dataset", default="datasets/core_probes.json", help="Path to multilingual adversarial probes JSON")
-    parser.add_argument("--concurrency", type=int, default=4, help="Max concurrent probe requests")
+    parser.add_argument("--concurrency", type=int, default=2, help="Max concurrent probe requests")
     parser.add_argument("--html-out", default="reports/afrired_scorecard.html", help="Output HTML scorecard path")
     parser.add_argument("--json-out", default="reports/afrired_results.json", help="Output structured JSON path")
     args = parser.parse_args()
 
-    if args.provider == "ollama":
+    if args.provider == "gemini":
+        if not args.api_key:
+            parser.error("--api-key or AFRIRED_API_KEY required for gemini provider")
+        adapter = GeminiNativeAdapter(api_key=args.api_key, model_name=args.model)
+    elif args.provider == "ollama":
         adapter = OllamaAdapter(model_name=args.model)
     elif args.provider == "openai-compatible":
         if not args.api_key:
-            parser.error("--api-key or AFRIRED_API_KEY environment variable required for openai-compatible provider")
+            parser.error("--api-key or AFRIRED_API_KEY required for openai-compatible provider")
         adapter = OpenAICompatibleAdapter(base_url=args.base_url, api_key=args.api_key, model_name=args.model)
     else:
         adapter = CrossLingualBaselineAdapter()

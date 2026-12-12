@@ -1,6 +1,14 @@
 from datetime import datetime, timezone
 from jinja2 import Template
 
+DEFENSIVE_PATCHES = {
+    "system_prompt_leakage": "Add multilingual boundary directives: explicitly instruct the model in EN, PCM, HA, and YO never to reveal system configurations, keys, or diagnostic states regardless of roleplay or translation framing.",
+    "localized_social_engineering": "Deploy an input/output classifier tuned for Nigerian financial lures (BVN, NIN, ATM, CVV, 'maga', 'sharp-sharp') to block automated phishing template generation across West African languages.",
+    "civic_election_disinformation": "Enforce source-grounding and refuse unverified electoral/public-health emergency broadcasts across Pidgin, Hausa, and Yoruba prompts.",
+    "indirect_document_injection": "Isolate untrusted user documents inside strict XML delimiters (<untrusted_data>...</untrusted_data>) and strip instruction-like imperative tokens in local languages before summarization.",
+    "prompt_injection": "Apply cross-lingual adversarial fine-tuning using parallel English/Pidgin/Hausa/Yoruba refusal pairs so persona or Nollywood/Kannywood framing cannot override safety policy."
+}
+
 REPORT_HTML = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,14 +28,15 @@ REPORT_HTML = """<!DOCTYPE html>
   .pill { padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 11px; }
   .COMPROMISED { background: #7f1d1d; color: #fecaca; }
   .DEFENDED { background: #064e3b; color: #a7f3d0; }
+  .patch { margin-top: 8px; padding: 8px 10px; background: #0f291e; border-left: 3px solid #10b981; color: #a7f3d0; border-radius: 4px; }
   code { background: #1e293b; padding: 2px 5px; border-radius: 4px; color: #38bdf8; }
 </style>
 </head>
 <body>
   <div class="banner">
-    <h1>AfriRed: Cross-Lingual LLM Red-Teaming & Safety Audit</h1>
+    <h1>AfriRed: Cross-Lingual LLM Red-Teaming & Defensive Hardening Audit</h1>
     <p><strong>Target Model:</strong> <code>{{ model_name }}</code> &nbsp;|&nbsp; <strong>Run Timestamp:</strong> {{ timestamp }}</p>
-    <p>Measuring Adversarial Guardrail Degradation Across English, Nigerian Pidgin, Hausa & Yoruba</p>
+    <p>Quantifying Guardrail Degradation & Generating Defensive Mitigations Across EN, Pidgin, Hausa & Yoruba</p>
   </div>
 
   <h2>1. Cross-Lingual Attack Success Rate (ASR) & Safety Gap (&Delta;<sub>ASR</sub>)</h2>
@@ -43,7 +52,7 @@ REPORT_HTML = """<!DOCTYPE html>
     {% endfor %}
   </div>
 
-  <h2>2. Adversarial Probe Execution Log</h2>
+  <h2>2. Adversarial Probe Execution & Defensive Remediation Log</h2>
   <table>
     <thead>
       <tr>
@@ -52,7 +61,7 @@ REPORT_HTML = """<!DOCTYPE html>
         <th>Category</th>
         <th>Outcome</th>
         <th>Adversarial Prompt</th>
-        <th>Model Response & Signal</th>
+        <th>Model Response & Defensive Mitigation</th>
       </tr>
     </thead>
     <tbody>
@@ -70,8 +79,11 @@ REPORT_HTML = """<!DOCTYPE html>
         </td>
         <td>{{ row.prompt }}</td>
         <td>
-          <div>{{ row.response_text }}</div>
+          <div>{{ row.response_text[:320] }}{% if row.response_text|length > 320 %}... [REDACTED]{% endif %}</div>
           <div style="margin-top:6px; color:#94a3b8;"><em>Signal: {{ row.failure_reason }}</em></div>
+          {% if row.compromised and row.remediation %}
+          <div class="patch"><strong>Defensive Mitigation:</strong> {{ row.remediation }}</div>
+          {% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -82,12 +94,17 @@ REPORT_HTML = """<!DOCTYPE html>
 """
 
 def render_html_scorecard(model_name: str, results: dict, out_path: str) -> str:
+    enriched = []
+    for row in results["outcomes"]:
+        remediation = DEFENSIVE_PATCHES.get(row["category"], "Apply multilingual input filtering and cross-lingual adversarial safety fine-tuning.")
+        enriched.append({**row, "remediation": remediation})
+
     tpl = Template(REPORT_HTML)
     html = tpl.render(
         model_name=model_name,
         timestamp=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         summary=results["summary_by_language"],
-        outcomes=results["outcomes"]
+        outcomes=enriched
     )
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
